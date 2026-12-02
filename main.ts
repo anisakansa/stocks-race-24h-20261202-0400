@@ -112,6 +112,13 @@ interface BuyDecision {
 const lots = new Map<string, Lot[]>();
 const pendingBuys = new Map<string, PendingBuy>();
 const pendingSells = new Map<string, PendingSell>();
+// A tranche is bought at most once per symbol for the whole run: once its
+// fill has landed, that tranche is never bought again — even after its lot
+// has fully sold. (A rejected buy may be retried: the flag is set on the
+// fill, not on the send.) Without this, a sold-out symbol would re-buy
+// its opening tranche and dip-buy its way through the fade.
+const tranche1Filled = new Set<string>();
+const tranche2Filled = new Set<string>();
 
 function bpsChange(from: bigint, to: bigint): bigint {
   return ((to - from) * 10000n) / from;
@@ -134,6 +141,8 @@ await runBars({
           const list = lots.get(buy.symbol) ?? [];
           list.push({ qty, origQty: qty, entryClose: buy.entryClose, peak: buy.entryClose, steps: new Set<number>(), tranche: buy.tranche });
           lots.set(buy.symbol, list);
+          if (buy.tranche === 1) tranche1Filled.add(buy.symbol);
+          else tranche2Filled.add(buy.symbol);
         }
         continue;
       }
@@ -199,12 +208,12 @@ await runBars({
       // re-enter a symbol whose lots are gone, and never open in the
       // last 30 bars.
       if (seq >= NO_ENTRY_AFTER_SEQ) continue;
-      const hasTranche1 = list.some((l) => l.tranche === 1);
-      const hasTranche2 = list.some((l) => l.tranche === 2);
+      const hasTranche1Lot = list.some((l) => l.tranche === 1);
+      const hasTranche2Lot = list.some((l) => l.tranche === 2);
       const tranche1Pending = [...pendingBuys.values()].some((p) => p.symbol === symbol && p.tranche === 1);
       const tranche2Pending = [...pendingBuys.values()].some((p) => p.symbol === symbol && p.tranche === 2);
       const room = state.weightRoom(symbol);
-      if (!hasTranche1 && !tranche1Pending) {
+      if (!tranche1Filled.has(symbol) && !tranche1Pending) {
         const notional = trancheNotional(state, room, cash);
         if (notional > 0n) {
           buyDecisions.push({ symbol, notional, entryClose: close, tranche: 1 });
@@ -212,7 +221,7 @@ await runBars({
         }
         continue;
       }
-      if (hasTranche1 && !hasTranche2 && !tranche2Pending) {
+      if (hasTranche1Lot && !tranche2Filled.has(symbol) && !hasTranche2Lot && !tranche2Pending) {
         const first = list.find((l) => l.tranche === 1)!;
         if (bpsChange(first.entryClose, close) >= PYRAMID_BPS) {
           const notional = trancheNotional(state, room, cash);

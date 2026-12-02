@@ -33,9 +33,10 @@
 //   - NO ENTRY in the last 30 bars (a position opened there would just be
 //     flattened at the close anyway).
 //
-// Offline (same fill model as grade-local) this scored +$7.01 net PnL on
-// the dev window with 27 filled orders, 0.39% max drawdown, and +$4.36
-// with every fee doubled — against +$1.96 for buy-and-hold (4 trades) and
+// Offline sim (same fill model as grade-local) predicted +$7.01 net PnL,
+// while grade-local verified +$6.59 net PnL on the dev window with 27
+// filled orders, 0.39% max drawdown, and +$4.82 with every fee doubled —
+// against +$1.96 for buy-and-hold (4 trades) and
 // negative PnL for every frequent-trading baseline. Sensitivity is a
 // plateau, not a spike: trailing stop 200-250 bps and hard stop 150-200
 // bps all score about +$7, and every ladder spacing from (50..250) to

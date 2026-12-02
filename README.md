@@ -20,8 +20,8 @@ So this bot buys once, rides the move with a ladder, and never re-enters:
 
 ## Verified (grade-local, dev window 1 Dec 11.00 WIB – 2 Dec 11.00 WIB)
 
-- Net PnL **+$7.01**, 27 trades, max drawdown 0.39%
-- Net PnL with every fee doubled: **+$4.36**
+- Net PnL **+$6.59**, 27 trades, max drawdown 0.39%
+- Net PnL with every fee doubled: **+$4.82**
 - Buy-and-hold on the same window: +$1.96 (4 trades); every frequent-trading baseline is negative.
 
 ## Run
